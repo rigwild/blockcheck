@@ -72,3 +72,56 @@ export async function fetchPublicInfo(): Promise<{ ip: string; city: string; reg
     country: data.country,
   }
 }
+
+export function formatMs(ms: number | null) {
+  return ms !== null ? `${ms} ms` : 'N/A'
+}
+
+export function padRight(str: string, length: number) {
+  return str + ' '.repeat(Math.max(0, length - str.length))
+}
+
+export function getFlagEmoji(cc: string) {
+  if (!cc || cc.length !== 2) return ''
+  if (cc === 'XX') return '🏴‍☠️'
+  const code = (c: string) => 0x1f1e6 + (c.toUpperCase().charCodeAt(0) - 65)
+  return String.fromCodePoint(code(cc[0]!), code(cc[1]!))
+}
+
+export const countryNames = {
+  AE: 'UAE',
+  AU: 'Australia',
+  BR: 'Brazil',
+  BY: 'Belarus',
+  CA: 'Canada',
+  CH: 'Switzerland',
+  CN: 'China',
+  CU: 'Cuba',
+  DE: 'Germany',
+  EG: 'Egypt',
+  FR: 'France',
+  GB: 'UK',
+  HK: 'Hong Kong',
+  IN: 'India',
+  IR: 'Iran',
+  JP: 'Japan',
+  KP: 'N. Korea',
+  MM: 'Myanmar',
+  QA: 'Qatar',
+  RU: 'Russia',
+  SA: 'S. Arabia',
+  TR: 'Turkey',
+  TW: 'Taiwan',
+  US: 'USA',
+  VE: 'Venezuela',
+  ZA: 'S. Africa',
+  XX: 'Other',
+} as const
+
+export function getMaxArrayLen(array: string[]) {
+  return Math.max(...Object.values(array).map(c => c.length))
+}
+export const maxCountryLen = getMaxArrayLen(Object.values(countryNames))
+export function getMaxSiteLen(sites: { host: string; country: string }[]): number {
+  return Math.max(...Object.values(sites).map(c => c.host.length))
+}
