@@ -138,12 +138,8 @@ async function main() {
     const siteHostName = padRight(site.host, maxSiteLen)
     const countryName = padRight(countryNames[site.country]!, maxCountryLen)
     const flagEmoji = getFlagEmoji(site.country)
-    try {
-      const { ok, status, rtt } = await httpProbe(`https://${site.host}`)
-      console.log(`${ok ? '✅' : '❌'} ${flagEmoji} ${countryName} ${siteHostName} → HTTP ${status} (${formatMs(rtt)})`)
-    } catch (e: any) {
-      console.log(`❌  ${flagEmoji} ${countryName} ${siteHostName} → request failed: ${e.message}`)
-    }
+    const { ok, status, rtt } = await httpProbe(`https://${site.host}`)
+    console.log(`${ok ? '✅' : '❌'} ${flagEmoji} ${countryName} ${siteHostName} → HTTP ${status} (${formatMs(rtt)})`)
   }
 }
 

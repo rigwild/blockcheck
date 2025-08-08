@@ -35,8 +35,8 @@ export async function resolveA(host: string): Promise<string[]> {
 export async function httpProbe(
   url: string,
   method: 'GET' | 'HEAD' = 'HEAD',
-  timeoutMs = 8000
-): Promise<{ status: number; ok: boolean; rtt: number }> {
+  timeoutMs = 10000
+): Promise<{ status: string; ok: boolean; rtt: number }> {
   const start = Date.now()
   try {
     const res = await ofetch.raw(url, {
@@ -47,10 +47,14 @@ export async function httpProbe(
       },
       timeout: timeoutMs,
       retry: 0,
+      ignoreResponseError: true,
     })
-    return { status: res.status, ok: true, rtt: Date.now() - start }
-  } catch {
-    return { status: 0, ok: false, rtt: Date.now() - start } // unreachable
+    return { status: res.status + '', ok: true, rtt: Date.now() - start }
+  } catch (err: any) {
+    if (err?.cause?.name === 'TimeoutError') return { status: 'Timeout!', ok: false, rtt: Date.now() - start }
+
+    console.log(err)
+    return { status: 'Error', ok: false, rtt: Date.now() - start }
   }
 }
 
