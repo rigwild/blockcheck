@@ -1,5 +1,6 @@
 import { spawn } from 'bun'
 import { promises as dns } from 'node:dns'
+import { ofetch } from 'ofetch'
 
 /**
  * Ping a host using the native `ping` command.
@@ -27,7 +28,8 @@ export async function resolveA(host: string): Promise<string[]> {
 }
 
 /**
- * HTTP GET (or HEAD) that returns status code and elapsed time.
+ * HTTP GET that returns status code and elapsed time.
+ *
  * Includes a timeout — if exceeded, site is marked unreachable.
  */
 export async function httpProbe(
@@ -35,27 +37,20 @@ export async function httpProbe(
   method: 'GET' | 'HEAD' = 'HEAD',
   timeoutMs = 8000
 ): Promise<{ status: number; ok: boolean; rtt: number }> {
-  const controller = new AbortController()
-  const timeout = setTimeout(() => controller.abort(), timeoutMs)
-
   const start = Date.now()
   try {
-    const res = await fetch(url, {
+    const res = await ofetch.raw(url, {
       method,
-      redirect: 'manual',
       headers: {
         'User-Agent':
           'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/127.0.0.0 Safari/537.36',
       },
-      signal: controller.signal,
+      timeout: timeoutMs,
+      retry: 0,
     })
-    const rtt = Date.now() - start
-    return { status: res.status, ok: true, rtt }
+    return { status: res.status, ok: true, rtt: Date.now() - start }
   } catch {
-    const rtt = Date.now() - start
-    return { status: 0, ok: false, rtt } // unreachable
-  } finally {
-    clearTimeout(timeout)
+    return { status: 0, ok: false, rtt: Date.now() - start } // unreachable
   }
 }
 
@@ -63,8 +58,17 @@ export async function httpProbe(
  * Fetch your public IP and location from an external API.
  */
 export async function fetchPublicInfo(): Promise<{ ip: string; city: string; region: string; country: string }> {
-  const res = await fetch('https://ipinfo.io/json')
-  const data = (await res.json()) as any
+  const data = await ofetch<{
+    ip: '130.195.240.10'
+    city: 'Bucharest'
+    region: 'București'
+    country: 'RO'
+    loc: '44.4323,26.1063'
+    org: 'AS9009 M247 Europe SRL'
+    postal: '050011'
+    timezone: 'Europe/Bucharest'
+    readme: 'https://ipinfo.io/missingauth'
+  }>('https://ipinfo.io/json')
   return {
     ip: data.ip,
     city: data.city,
@@ -74,7 +78,7 @@ export async function fetchPublicInfo(): Promise<{ ip: string; city: string; reg
 }
 
 export function formatMs(ms: number | null) {
-  return ms !== null ? `${ms} ms` : 'N/A'
+  return ms !== null ? `${Math.ceil(ms)} ms` : 'N/A'
 }
 
 export function padRight(str: string, length: number) {
