@@ -1,10 +1,8 @@
 # Blockcheck
 
-Network reachability & censorship quick-check script.
+🛰️ Quick tool to see if you can reach common IPs, resolve DNS, and load popular sites — Test country blockages and VPNs.
 
-Useful to quickly check if you are being blocked by your ISP/country, or to see if your VPN is effective.
-
-It performs a fast series of checks from your current network to help you understand whether common web stuff is reachable and how fast (ping, DNS, popular news and social websites).
+Perform a fast series of checks from your current network to help you understand whether common web stuff is reachable and how fast (ping, DNS, popular news and social websites).
 
 Supports [Node.js](https://nodejs.org) and [Bun](https://bun.sh).
 
@@ -23,23 +21,63 @@ Supports [Node.js](https://nodejs.org) and [Bun](https://bun.sh).
    - HTTP status or timeout / error
    - Latency in ms
 
-## Install Dependencies
+## Install
+
+Using standalone executable, download and run from https://github.com/rigwild/blockcheck/releases
 
 ```bash
-npm install -D
+# Download latest release for macOS M1 (ARM64)
+curl -L -o blockcheck-macos-m1-darwin-arm64 https://github.com/rigwild/blockcheck/releases/latest/download/blockcheck-macos-m1-darwin-arm64
 
-# or
-bun install
+# Allow run permission then run
+mv ./blockcheck-macos-m1-darwin-arm64 ./blockcheck
+chmod +x ./blockcheck
+./blockcheck
 ```
 
-## Run
+Using Node.js.
 
 ```bash
 npm run build
 node dist/index.js
+npm install -D
+```
 
-# or
+Using Bun.
+
+```bash
+bun install
 bun run src/index.ts
+```
+
+## Generate Standalone Executable
+
+Generate a binary than can be run standalone, without requiring a Node.js/Bun installation and without dependencies (only available with [Bun](https://bun.sh)).
+
+See https://bun.com/docs/bundler/executables
+
+You can also just download it from GitHub releases at https://github.com/rigwild/blockcheck/releases
+
+```bash
+# Build for your current system
+bun build src/index.ts --compile --sourcemap --target=bun --outfile bin/blockcheck
+chmod +x bin/blockcheck
+./bin/blockcheck
+
+# ---
+
+# Linux arm64
+bun build src/index.ts --compile --sourcemap --target=bun-linux-arm64 --outfile bin/blockcheck-linux-arm64
+# Linux x64
+bun build src/index.ts --compile --sourcemap --target=bun-linux-x64 --outfile bin/blockcheck-linux-x64
+
+# macOS arm64 (M1)
+bun build src/index.ts --compile --sourcemap --target=bun-macos-darwin-arm64 --outfile bin/blockcheck-macos-m1-darwin-arm64
+# macOS x64
+bun build src/index.ts --compile --sourcemap --target=bun-macos-darwin-x64 --outfile bin/blockcheck-macos-darwin-x64
+
+# Windows x64
+bun build src/index.ts --compile --sourcemap --target=bun-windows-x64 --outfile bin/blockcheck-windows-x64.exe
 ```
 
 ## Configuration
