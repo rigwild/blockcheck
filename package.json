@@ -1,15 +1,18 @@
 {
   "name": "blockcheck",
-  "module": "index.ts",
+  "module": "src/index.ts",
   "type": "module",
   "private": true,
-  "devDependencies": {
-    "@types/bun": "latest"
-  },
-  "peerDependencies": {
-    "typescript": "^5"
+  "scripts": {
+    "start": "node dist/index.js",
+    "start:bun": "bun run src/index.ts",
+    "build": "tsc"
   },
   "dependencies": {
-    "ofetch": "^1.4.1"
+    "ofetch": "^1.4.1",
+    "p-limit": "^6.2.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.2"
   }
 }

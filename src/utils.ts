@@ -1,4 +1,4 @@
-import { spawn } from 'bun'
+import { spawnSync } from 'node:child_process'
 import { promises as dns } from 'node:dns'
 import { ofetch } from 'ofetch'
 
@@ -8,16 +8,12 @@ import { ofetch } from 'ofetch'
  */
 export async function ping(host: string): Promise<{ ok: boolean; rtt: number | null; error?: string }> {
   const pingParam = process.platform === 'win32' ? '-n' : '-c'
-  const proc = spawn(['ping', pingParam, '1', host])
-  const stdout = await new Response(proc.stdout).text()
-  const stderr = await new Response(proc.stderr).text()
-
-  await proc.exited
-
-  // simple regex to extract RTT in ms
+  const result = spawnSync('ping', [pingParam, '1', host], { encoding: 'utf8' })
+  const stdout = result.stdout || ''
+  const stderr = result.stderr || ''
   const rttMatch = stdout.match(/time[=<]\s*([\d.]+)\s*ms/i)
   const rtt = rttMatch && rttMatch.length > 1 ? parseFloat(rttMatch[1]!) : null
-  return { ok: proc.exitCode === 0, rtt, error: stderr || undefined }
+  return { ok: result.status === 0, rtt, error: stderr || undefined }
 }
 
 /**
@@ -32,22 +28,21 @@ export async function resolveA(host: string): Promise<string[]> {
  *
  * Includes a timeout — if exceeded, site is marked unreachable.
  */
-export async function httpProbe(
-  url: string,
-  method: 'GET' | 'HEAD' = 'HEAD',
-  timeoutMs = 10000
-): Promise<{ status: string; ok: boolean; rtt: number }> {
+export async function httpProbe(url: string, timeout = 10_000): Promise<{ status: string; ok: boolean; rtt: number }> {
   const start = Date.now()
+  const controller = new AbortController()
+  const aborter = setTimeout(() => controller.abort(), timeout)
   try {
     const res = await ofetch.raw(url, {
-      method,
+      method: 'HEAD',
       headers: {
         'User-Agent':
           'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/127.0.0.0 Safari/537.36',
       },
-      timeout: timeoutMs,
+      timeout,
       retry: 0,
       ignoreResponseError: true,
+      signal: controller.signal,
     })
     return { status: res.status + '', ok: true, rtt: Date.now() - start }
   } catch (err: any) {
@@ -55,6 +50,8 @@ export async function httpProbe(
 
     console.log(err)
     return { status: 'Error', ok: false, rtt: Date.now() - start }
+  } finally {
+    clearTimeout(aborter)
   }
 }
 

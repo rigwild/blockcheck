@@ -1,5 +1,6 @@
 #!/usr/bin/env bun
 
+import pLimit from 'p-limit'
 import {
   ping,
   resolveA,
@@ -12,16 +13,15 @@ import {
   maxCountryLen,
   getMaxSiteLen,
   getMaxArrayLen,
-} from './utils'
+} from './utils.js'
 
 // ----------- CONFIGURATION -------------
-const pingHosts = ['1.1.1.1', '8.8.8.8', '9.9.9.9', '192.0.43.10', '4.2.2.2']
+const PING_HOSTS = ['1.1.1.1', '8.8.8.8', '9.9.9.9', '192.0.43.10', '4.2.2.2']
 
-const dnsHosts = ['bing.com', 'google.com', 'nytimes.com']
+const DNS_HOSTS = ['bing.com', 'google.com', 'nytimes.com']
 
 type Site = { host: string; country: keyof typeof countryNames } // ISO 3166-1 alpha-2
-
-const sites: Site[] = [
+const SITES: Site[] = [
   // USA
   { host: 'www.google.com', country: 'US' },
   { host: 'www.youtube.com', country: 'US' },
@@ -93,15 +93,16 @@ const sites: Site[] = [
   { host: 'thepiratebay.org', country: 'XX' }, // global piracy site
 ]
 
-// ---------- HELPERS ----------
+const CHECK_CONCURRENCY = 10
+const CHECK_TIMEOUT_MS = 10_000
 
 // ---------- MAIN ----------
 async function main() {
   console.log('🚀 Starting blockcheck...')
 
   console.log('\n📶 Ping')
-  const maxPingHostLen = getMaxArrayLen(pingHosts)
-  for (const host of pingHosts) {
+  const maxPingHostLen = getMaxArrayLen(PING_HOSTS)
+  for (const host of PING_HOSTS) {
     const hostName = padRight(host, maxPingHostLen)
     try {
       const { ok, rtt, error } = await ping(host)
@@ -112,8 +113,8 @@ async function main() {
   }
 
   console.log('\n🛎️  DNS Resolution')
-  const maxDnsHostLen = getMaxArrayLen(dnsHosts)
-  for (const host of dnsHosts) {
+  const maxDnsHostLen = getMaxArrayLen(DNS_HOSTS)
+  for (const host of DNS_HOSTS) {
     const hostName = padRight(host, maxDnsHostLen)
     try {
       const ips = await resolveA(host)
@@ -133,14 +134,21 @@ async function main() {
   }
 
   console.log('\n🔗 Loading Websites')
-  const maxSiteLen = getMaxSiteLen(sites)
-  for (const site of sites) {
+  const maxSiteLen = getMaxSiteLen(SITES)
+  const limit = pLimit(CHECK_CONCURRENCY)
+  async function checkSite(site: Site) {
     const siteHostName = padRight(site.host, maxSiteLen)
     const countryName = padRight(countryNames[site.country]!, maxCountryLen)
     const flagEmoji = getFlagEmoji(site.country)
-    const { ok, status, rtt } = await httpProbe(`https://${site.host}`)
-    console.log(`${ok ? '✅' : '❌'} ${flagEmoji} ${countryName} ${siteHostName} → HTTP ${status} (${formatMs(rtt)})`)
+    try {
+      const res = await httpProbe(`https://${site.host}`, CHECK_TIMEOUT_MS)
+      console.log(`${res.ok ? '✅' : '❌'} ${flagEmoji} ${countryName} ${siteHostName} → HTTP ${res.status} (${formatMs(res.rtt)})`)
+    } catch (e: any) {
+      console.log(`❌ ${flagEmoji} ${countryName} ${siteHostName} → request failed: ${e?.message ?? e}`)
+    }
   }
+  const tasks = SITES.map(site => limit(checkSite, site))
+  await Promise.all(tasks)
 }
 
 main()
